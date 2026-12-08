@@ -134,6 +134,10 @@ let latestFirmwareInfo = null;
 let currentPreset = 0;
 let presetDirty = false;
 let globalDirty = false;
+let deviceDirty = false;
+let deviceData = {
+  buttons: [{ fnId: 22 }, { fnId: 29 }]
+};
 let presetData = [];
 let _dragSrc = -1;
 let _dragType = null;
@@ -297,6 +301,12 @@ function updateSendButton() {
     gbtn.disabled = !canSend;
     gbtn.classList.toggle("primary", canSend && globalDirty);
   }
+  const dbtn = document.getElementById("device-send");
+  if (dbtn) {
+    dbtn.classList.toggle("hidden", oldFw);
+    dbtn.disabled = !canSend;
+    dbtn.classList.toggle("primary", canSend && deviceDirty);
+  }
 }
 
 function autoSendControl(ctrl, idx, name) {
@@ -311,12 +321,15 @@ function autoSendControl(ctrl, idx, name) {
   else if (ctrl === "btn") sendButton(currentPreset, idx);
   else if (ctrl === "genc") sendGlobalEncoder(idx);
   else if (ctrl === "gbtn") sendGlobalButton(idx);
+  else if (ctrl === "dbtn") sendDeviceButton(idx);
 }
 
 function markDirty() { presetDirty = true; updateSendButton(); }
 function markClean() { presetDirty = false; updateSendButton(); }
 function markGlobalDirty() { globalDirty = true; updateSendButton(); }
 function markGlobalClean() { globalDirty = false; updateSendButton(); }
+function markDeviceDirty() { deviceDirty = true; updateSendButton(); }
+function markDeviceClean() { deviceDirty = false; updateSendButton(); }
 
 function setDisconnectedUI() {
   const stateEl = document.getElementById("midi-state");
@@ -374,6 +387,7 @@ async function connectSerial(port) {
     await new Promise((r) => setTimeout(r, 500));
     requestPreset(currentPreset);
     requestGlobal();
+    requestDevice();
     requestVersion();
     requestSmooth();
     retryRequestTimeout = setTimeout(() => {
@@ -594,6 +608,16 @@ function onMessage(d) {
   if (status === 0x2A) {
     const select = document.getElementById("devlock-select");
     if (select) select.value = String(d[3] & 0x01);
+    return;
+  }
+
+  if (status === 0x2c) {
+    const idx = d[3];
+    if (idx === 2 || idx === 3) {
+      deviceData.buttons[idx - 2].fnId = d[4];
+      renderDeviceControls();
+      markDeviceClean();
+    }
     return;
   }
 
@@ -1260,6 +1284,10 @@ function initControllerUI() {
         requestGlobal();
         renderGlobalControls();
       }
+      if (btn.dataset.tab === "device") {
+        requestDevice();
+        renderDeviceControls();
+      }
       if (btn.dataset.tab === "settings") {
         updateFirmwareVersionUI();
       }
@@ -1267,6 +1295,7 @@ function initControllerUI() {
   });
 
   renderGlobalControls();
+  renderDeviceControls();
 
   // Preset selector (1–24)
   const presetSelect = document.getElementById("preset-select");
@@ -1315,6 +1344,22 @@ function initControllerUI() {
     if (e.target.files[0]) {
       const reader = new FileReader();
       reader.onload = (ev) => applyGlobalText(ev.target.result);
+      reader.readAsText(e.target.files[0]);
+      e.target.value = "";
+    }
+  });
+
+  document.getElementById("device-send").addEventListener("click", () => {
+    sendFullDevice();
+    markDeviceClean();
+  });
+  document.getElementById("device-save").addEventListener("click", saveDeviceToFile);
+  const deviceLoadInput = document.getElementById("device-load-input");
+  document.getElementById("device-load").addEventListener("click", () => loadDeviceFromPicker());
+  deviceLoadInput.addEventListener("change", (e) => {
+    if (e.target.files[0]) {
+      const reader = new FileReader();
+      reader.onload = (ev) => applyDeviceText(ev.target.result);
       reader.readAsText(e.target.files[0]);
       e.target.value = "";
     }
@@ -1404,6 +1449,117 @@ function sendBrightness(value) {
 
 function requestGlobal() {
   serialSend([0xf0, 0x6f, 0x1e, 0x00, 0xf7]);
+}
+
+function requestDevice() {
+  serialSend([0xf0, 0x6f, 0x2b, 0x00, 0xf7]);
+}
+
+function sendDeviceButton(slotIdx) {
+  const firmwareIdx = slotIdx + 2;
+  const fnId = deviceData.buttons[slotIdx].fnId;
+  serialSend([0xf0, 0x6f, 0x2c, firmwareIdx, fnId, 0xf7]);
+  const label = getFnLabel(true, fnId);
+  if (label) sendControlName(25, firmwareIdx, 1, label);
+}
+
+function sendFullDevice() {
+  for (let i = 0; i < 2; i++) sendDeviceButton(i);
+  serialSend([0xf0, 0x6f, 0x27, 0x00, 0xf7]);
+}
+
+async function saveDeviceToFile() {
+  const data = { buttons: deviceData.buttons };
+  const jsonStr = JSON.stringify(data, null, 2);
+  const filename = "param8-device.json";
+  let saved = false;
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: filename,
+        types: [{ description: "JSON", accept: { "application/json": [".json"] } }],
+      });
+      const writable = await handle.createWritable();
+      await writable.write(jsonStr);
+      await writable.close();
+      saved = true;
+    } catch (e) {
+      if (e.name === "AbortError") return;
+      if (e.name !== "SecurityError") console.error("Save failed", e);
+    }
+  }
+  if (!saved) {
+    const url = URL.createObjectURL(new Blob([jsonStr], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+  }
+}
+
+function applyDeviceText(text) {
+  try {
+    const data = JSON.parse(text);
+    if (!data.buttons) return;
+    for (let i = 0; i < 2; i++) {
+      if (data.buttons[i]) deviceData.buttons[i] = { ...deviceData.buttons[i], ...data.buttons[i] };
+    }
+    markDeviceDirty();
+    renderDeviceControls();
+  } catch (err) {
+    console.error("Invalid device file", err);
+  }
+}
+
+async function loadDeviceFromPicker() {
+  if (window.showOpenFilePicker) {
+    try {
+      const [handle] = await window.showOpenFilePicker({
+        types: [{ description: "JSON", accept: { "application/json": [".json"] } }],
+      });
+      applyDeviceText(await (await handle.getFile()).text());
+      return;
+    } catch (e) {
+      if (e.name === "AbortError") return;
+      if (e.name !== "SecurityError") console.error("Load failed", e);
+    }
+  }
+  document.getElementById("device-load-input").click();
+}
+
+function renderDeviceControls() {
+  const container = document.getElementById("mode-device");
+  if (!container) return;
+  container.innerHTML = "";
+
+  const grid = document.createElement("div");
+  grid.className = "controls-grid";
+
+  for (let slotIdx = 0; slotIdx < 2; slotIdx++) {
+    const card = document.createElement("div");
+    card.className = "ctrl-card";
+    card.dataset.slot = slotIdx;
+    card.dataset.context = "device";
+    card.innerHTML = `
+      <div class="ctrl-number">${slotIdx + 3}</div>
+      <hr class="ctrl-separator">
+      <div class="ctrl-section ctrl-section-push">
+        <div class="ctrl-section-label">${ICON_PUSH}PUSH</div>
+        <div class="ctrl-fields">
+          ${fnMenuHtml("dbtn", slotIdx, BUTTON_FUNCTION_TABLE, deviceData.buttons[slotIdx].fnId)}
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  }
+
+  container.appendChild(grid);
+
+  attachFnmListeners(grid, (ctrl, idx, fnId) => {
+    deviceData.buttons[idx].fnId = fnId;
+    markDeviceDirty();
+    autoSendControl(ctrl, idx);
+    renderDeviceControls();
+  });
 }
 
 function requestSmooth() {
