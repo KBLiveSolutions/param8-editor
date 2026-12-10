@@ -137,6 +137,9 @@ let currentPreset = 0;
 let presetDirty = false;
 let globalDirty = false;
 let deviceDirty = false;
+const presetDirtyEncs = {};
+const presetDirtyBtns = {};
+const presetDirtyMisc = {};
 let deviceData = {
   buttons: [{ fnId: 22 }, { fnId: 29 }]
 };
@@ -312,6 +315,13 @@ function updateSendButton() {
 }
 
 function autoSendControl(ctrl, idx, name) {
+  if (ctrl === 'enc') {
+    if (!presetDirtyEncs[currentPreset]) presetDirtyEncs[currentPreset] = new Set();
+    presetDirtyEncs[currentPreset].add(idx);
+  } else if (ctrl === 'btn') {
+    if (!presetDirtyBtns[currentPreset]) presetDirtyBtns[currentPreset] = new Set();
+    presetDirtyBtns[currentPreset].add(idx);
+  }
   if (fwSupportsLabels()) return;
   if (!serialWriter) return;
   if (name !== undefined) {
@@ -332,6 +342,22 @@ function markGlobalDirty() { globalDirty = true; updateSendButton(); }
 function markGlobalClean() { globalDirty = false; updateSendButton(); }
 function markDeviceDirty() { deviceDirty = true; updateSendButton(); }
 function markDeviceClean() { deviceDirty = false; updateSendButton(); }
+
+function clearPresetDirtyTracking(preset) {
+  presetDirtyEncs[preset] = new Set();
+  presetDirtyBtns[preset] = new Set();
+  presetDirtyMisc[preset] = { labels: false, presetName: false };
+}
+function markLabelsDirty() {
+  if (!presetDirtyMisc[currentPreset]) presetDirtyMisc[currentPreset] = {};
+  presetDirtyMisc[currentPreset].labels = true;
+  markDirty();
+}
+function markPresetNameDirty() {
+  if (!presetDirtyMisc[currentPreset]) presetDirtyMisc[currentPreset] = {};
+  presetDirtyMisc[currentPreset].presetName = true;
+  markDirty();
+}
 
 function setDisconnectedUI() {
   const stateEl = document.getElementById("midi-state");
@@ -726,6 +752,7 @@ function onMessage(d) {
   }
 
   if (preset === currentPreset) {
+    clearPresetDirtyTracking(preset);
     renderControls();
     markClean();
   }
@@ -809,15 +836,26 @@ async function loadGlobalFromPicker() {
 
 function sendFullPreset(preset) {
   const pd = presetData[preset];
+  const dirtyEncs = presetDirtyEncs[preset];
+  const dirtyBtns = presetDirtyBtns[preset];
+  const dirtyMisc = presetDirtyMisc[preset];
+  const sendAll = !dirtyEncs && !dirtyBtns && !dirtyMisc;
+  let anySent = false;
   for (let i = 0; i < 8; i++) {
-    sendEncoder(preset, i);
-    sendButton(preset, i);
-    if (pd.encoders[i].name) sendControlName(preset, i, 0, pd.encoders[i].name);
-    if (pd.buttons[i].name) sendControlName(preset, i, 1, pd.buttons[i].name);
+    if (sendAll || dirtyEncs?.has(i)) {
+      sendEncoder(preset, i);
+      if (pd.encoders[i].name) sendControlName(preset, i, 0, pd.encoders[i].name);
+      anySent = true;
+    }
+    if (sendAll || dirtyBtns?.has(i)) {
+      sendButton(preset, i);
+      if (pd.buttons[i].name) sendControlName(preset, i, 1, pd.buttons[i].name);
+      anySent = true;
+    }
   }
-  if (pd.presetName) sendPresetName(preset, pd.presetName);
-  sendLabelConfig(preset, pd.labels);
-  serialSend([0xF0, 0x6F, 0x27, 0x00, 0xF7]);
+  if ((sendAll || dirtyMisc?.presetName) && pd.presetName) { sendPresetName(preset, pd.presetName); anySent = true; }
+  if (sendAll || dirtyMisc?.labels) { sendLabelConfig(preset, pd.labels); anySent = true; }
+  if (anySent) serialSend([0xF0, 0x6F, 0x27, 0x00, 0xF7]);
 }
 
 const LABEL_OPTIONS = [
@@ -911,10 +949,14 @@ function onPointerUp(e) {
           const tEnc = { ...pd.encoders[_dragSrc] };
           pd.encoders[_dragSrc] = { ...pd.encoders[dst] };
           pd.encoders[dst] = tEnc;
+          if (!presetDirtyEncs[currentPreset]) presetDirtyEncs[currentPreset] = new Set();
+          presetDirtyEncs[currentPreset].add(_dragSrc); presetDirtyEncs[currentPreset].add(dst);
         }
         const tBtn = { ...pd.buttons[_dragSrc] };
         pd.buttons[_dragSrc] = { ...pd.buttons[dst] };
         pd.buttons[dst] = tBtn;
+        if (!presetDirtyBtns[currentPreset]) presetDirtyBtns[currentPreset] = new Set();
+        presetDirtyBtns[currentPreset].add(_dragSrc); presetDirtyBtns[currentPreset].add(dst);
         markDirty();
         renderControls();
       }
@@ -930,7 +972,7 @@ function renderControls() {
   grid.innerHTML = "";
   const pd = presetData[currentPreset];
   if (!pd.labels) pd.labels = [0, 0, 0, 0];
-  if (fwSupportsLabels()) modeUser.insertBefore(makeLabelBand(pd.labels, 0, 1, markDirty), grid);
+  if (fwSupportsLabels()) modeUser.insertBefore(makeLabelBand(pd.labels, 0, 1, markLabelsDirty), grid);
 
   for (let i = 0; i < 8; i++) {
     const enc = pd.encoders[i];
@@ -1097,7 +1139,7 @@ function renderControls() {
   grid.querySelectorAll(".drag-handle").forEach(h => {
     h.addEventListener("pointerdown", onPointerDown);
   });
-  if (fwSupportsLabels()) modeUser.appendChild(makeLabelBand(pd.labels, 2, 3, markDirty));
+  if (fwSupportsLabels()) modeUser.appendChild(makeLabelBand(pd.labels, 2, 3, markLabelsDirty));
 }
 
 function clamp127(el) {
@@ -1244,6 +1286,9 @@ function applyPresetText(text) {
       document.getElementById("preset-name-input").value = data.presetName || "";
     }
     if (Array.isArray(data.labels)) presetData[currentPreset].labels = data.labels.slice(0, 4);
+    delete presetDirtyEncs[currentPreset];
+    delete presetDirtyBtns[currentPreset];
+    delete presetDirtyMisc[currentPreset];
     markDirty();
     renderControls();
   } catch (err) {
@@ -1318,7 +1363,7 @@ function initControllerUI() {
   const presetNameInput = document.getElementById("preset-name-input");
   presetNameInput.addEventListener("change", () => {
     presetData[currentPreset].presetName = presetNameInput.value;
-    markDirty();
+    markPresetNameDirty();
   });
 
   document.getElementById("serial-log-close").addEventListener("click", () => {
@@ -1332,6 +1377,7 @@ function initControllerUI() {
 
   document.getElementById("ctrl-send").addEventListener("click", () => {
     sendFullPreset(currentPreset);
+    clearPresetDirtyTracking(currentPreset);
     markClean();
   });
 
