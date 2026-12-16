@@ -321,6 +321,12 @@ function autoSendControl(ctrl, idx, name) {
   } else if (ctrl === 'btn') {
     if (!presetDirtyBtns[currentPreset]) presetDirtyBtns[currentPreset] = new Set();
     presetDirtyBtns[currentPreset].add(idx);
+  } else if (ctrl === 'genc') {
+    if (!presetDirtyEncs[24]) presetDirtyEncs[24] = new Set();
+    presetDirtyEncs[24].add(idx);
+  } else if (ctrl === 'gbtn') {
+    if (!presetDirtyBtns[24]) presetDirtyBtns[24] = new Set();
+    presetDirtyBtns[24].add(idx);
   }
   if (fwSupportsLabels()) return;
   if (!serialWriter) return;
@@ -766,12 +772,16 @@ function sendLabelConfig(preset, labels) {
 }
 
 function sendFullGlobal() {
+  const dirtyEncs = presetDirtyEncs[24];
+  const dirtyBtns = presetDirtyBtns[24];
+  const sendAll = !dirtyEncs && !dirtyBtns;
   for (let i = 0; i < 8; i++) {
-    sendGlobalEncoder(i);
-    sendGlobalButton(i);
+    if (sendAll || dirtyEncs?.has(i)) sendGlobalEncoder(i);
+    if (sendAll || dirtyBtns?.has(i)) sendGlobalButton(i);
   }
   sendLabelConfig(24, globalData.labels);
   serialSend([0xF0, 0x6F, 0x27, 0x00, 0xF7]);
+  serialSend([0xF0, 0x6F, 0x1E, 0x00, 0xF7]);
 }
 
 async function saveGlobalToFile() {
@@ -941,6 +951,10 @@ function onPointerUp(e) {
         const tBtn = { ...globalData.buttons[_dragSrc] };
         globalData.buttons[_dragSrc] = { ...globalData.buttons[dst] };
         globalData.buttons[dst] = tBtn;
+        if (!presetDirtyEncs[24]) presetDirtyEncs[24] = new Set();
+        presetDirtyEncs[24].add(_dragSrc); presetDirtyEncs[24].add(dst);
+        if (!presetDirtyBtns[24]) presetDirtyBtns[24] = new Set();
+        presetDirtyBtns[24].add(_dragSrc); presetDirtyBtns[24].add(dst);
         markGlobalDirty();
         renderGlobalControls();
       } else {
@@ -1383,6 +1397,7 @@ function initControllerUI() {
 
   document.getElementById("global-send").addEventListener("click", () => {
     sendFullGlobal();
+    clearPresetDirtyTracking(24);
     markGlobalClean();
   });
   document.getElementById("global-save").addEventListener("click", saveGlobalToFile);
