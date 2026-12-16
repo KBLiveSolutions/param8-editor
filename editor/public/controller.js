@@ -544,9 +544,18 @@ function updateFirmwareVersionUI() {
 
   if (currentFirmwareVersion && latestFirmwareInfo && latestFirmwareInfo.version) {
     if (compareVersions(latestFirmwareInfo.version, currentFirmwareVersion) > 0) {
-      textEl.textContent = `Update available: v${latestFirmwareInfo.version}`;
+      textEl.textContent = `Firmware update available: v${latestFirmwareInfo.version}`;
       downloadLink.href = `https://github.com/${FW_REPO}/releases/download/v${latestFirmwareInfo.version}/${latestFirmwareInfo.file}`;
       downloadLink.setAttribute("download", latestFirmwareInfo.file);
+      const changelogLink = document.getElementById("fw-update-changelog");
+      if (changelogLink) {
+        if (latestFirmwareInfo.changelogUrl) {
+          changelogLink.href = latestFirmwareInfo.changelogUrl;
+          changelogLink.classList.remove("hidden");
+        } else {
+          changelogLink.classList.add("hidden");
+        }
+      }
       const scriptRow = document.getElementById("fw-script-row");
       const scriptBtn = document.getElementById("fw-script-download");
       if (scriptRow && scriptBtn && latestFirmwareInfo.scriptUrl) {

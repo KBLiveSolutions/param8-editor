@@ -452,6 +452,7 @@ button:disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
 }
 #fw-update-download:hover, #fw-script-download:hover { background: var(--accent-hover); }
 .fw-update-instructions { color: var(--text-muted); }
+#fw-update-changelog { color: var(--text-muted); font-size: 12px; text-decoration: underline; white-space: nowrap; }
 
 #script-update-banner {
   display: flex; align-items: center; gap: 12px;
