@@ -22,6 +22,7 @@
         <nav class="main-tabs">
           <button class="main-tab active" data-tab="user">User</button>
           <button class="main-tab v11-only" data-tab="global">Global</button>
+          <button class="main-tab v11-only" data-tab="device">Device</button>
           <button class="main-tab" data-tab="settings">Settings</button>
         </nav>
         <div id="connection-area">
@@ -62,6 +63,17 @@
           </div>
           <div id="controls-grid" class="controls-grid"></div>
         </div>
+      </div>
+
+      <!-- Device tab -->
+      <div id="panel-device" class="main-tab-panel hidden">
+        <div class="preset-toolbar">
+          <button id="device-send" disabled>Send</button>
+          <button id="device-save">Save...</button>
+          <button id="device-load">Import...</button>
+          <input type="file" id="device-load-input" accept=".json" class="hidden">
+        </div>
+        <div id="mode-device"></div>
       </div>
 
       <!-- Global tab -->
