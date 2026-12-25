@@ -60,6 +60,23 @@ async function downloadZip(url) {
   return new Uint8Array(await res.arrayBuffer());
 }
 
+export async function hasStoredScriptDir() {
+  const handle = await getStoredHandle();
+  if (!handle) return false;
+  const perm = await handle.queryPermission({ mode: 'readwrite' });
+  return perm === 'granted';
+}
+
+export async function pickScriptDir() {
+  const handle = await window.showDirectoryPicker({
+    id: 'param8-scripts',
+    startIn: 'music',
+    mode: 'readwrite'
+  });
+  await saveHandle(handle);
+  return handle;
+}
+
 export async function installScriptUpdate(zipUrl, onStatus, onProgress) {
   onStatus('Downloading script…'); onProgress(0);
   const zipData = await downloadZip(zipUrl);
@@ -102,3 +119,5 @@ export async function installScriptUpdate(zipUrl, onStatus, onProgress) {
 }
 
 window.installScriptUpdate = installScriptUpdate;
+window.hasStoredScriptDir = hasStoredScriptDir;
+window.pickScriptDir = pickScriptDir;

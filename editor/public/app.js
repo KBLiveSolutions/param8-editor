@@ -35,6 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
   fetchLatestFirmwareInfo();
   initFlashButton();
   initScriptInstallButton();
+  initScriptSetupButton();
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js");

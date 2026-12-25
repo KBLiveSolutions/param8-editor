@@ -509,6 +509,7 @@ async function fetchLatestFirmwareInfo() {
     latestFirmwareInfo = null;
   }
   updateFirmwareVersionUI();
+  checkScriptSetup();
 }
 
 function fwAtLeast(major, minor, patch = 0) {
@@ -589,6 +590,13 @@ function updateFirmwareVersionUI() {
     }
   }
   banner.classList.add("hidden");
+}
+
+async function checkScriptSetup() {
+  const banner = document.getElementById('script-setup-banner');
+  if (!banner || !('showDirectoryPicker' in window) || !currentFirmwareVersion) return;
+  const stored = await window.hasStoredScriptDir?.();
+  banner.classList.toggle('hidden', !!stored);
 }
 
 function updateScriptVersionUI() {
@@ -1759,6 +1767,19 @@ function renderGlobalControls() {
 document.addEventListener('click', () => {
   document.querySelectorAll('.fnm-dropdown').forEach(d => { d.style.display = 'none'; });
 });
+
+function initScriptSetupButton() {
+  const btn = document.getElementById('script-setup-btn');
+  if (!btn || !('showDirectoryPicker' in window)) return;
+  btn.addEventListener('click', async () => {
+    try {
+      await window.pickScriptDir?.();
+      document.getElementById('script-setup-banner')?.classList.add('hidden');
+    } catch (e) {
+      if (e.name !== 'AbortError') console.error('Script dir pick failed:', e);
+    }
+  });
+}
 
 function initScriptInstallButton() {
   const btn = document.getElementById('fw-script-install');
