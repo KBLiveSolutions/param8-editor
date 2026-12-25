@@ -48,8 +48,13 @@
           <span class="fw-update-instructions">Put param8 in bootloader mode: hold Shift while plugging USB. A drive named RPI-RP2 will appear, then click Install update.</span>
         </div>
         <div id="fw-script-row" class="fw-update-row hidden">
-          <button id="fw-script-download">Download script update</button>
-          <span class="fw-update-instructions">Unzip and replace the <strong>param8</strong> folder in your Ableton Live Remote Scripts directory, then restart Live.</span>
+          <button id="fw-script-install" class="hidden">Install script</button>
+          <button id="fw-script-download">Download script</button>
+          <div id="fw-script-progress" class="hidden">
+            <span id="fw-script-status"></span>
+            <progress id="fw-script-bar" value="0" max="100"></progress>
+          </div>
+          <span id="fw-script-instructions" class="fw-update-instructions">Unzip and replace the <strong>param8</strong> folder in your Ableton Live Remote Scripts directory, then restart Live.</span>
         </div>
       </div>
       <div id="script-update-banner" class="hidden">
@@ -236,5 +241,6 @@
   <script src="controller.js"></script>
   <script src="app.js"></script>
   <script type="module" src="flasher.js"></script>
+  <script type="module" src="script-updater.js"></script>
 </body>
 </html>

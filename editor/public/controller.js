@@ -1755,6 +1755,35 @@ document.addEventListener('click', () => {
   document.querySelectorAll('.fnm-dropdown').forEach(d => { d.style.display = 'none'; });
 });
 
+function initScriptInstallButton() {
+  const btn = document.getElementById('fw-script-install');
+  if (!btn) return;
+  if ('showDirectoryPicker' in window) {
+    btn.classList.remove('hidden');
+    const instructions = document.getElementById('fw-script-instructions');
+    if (instructions) instructions.classList.add('hidden');
+  }
+  btn.addEventListener('click', async () => {
+    if (!latestFirmwareInfo?.scriptUrl) return;
+    const statusEl = document.getElementById('fw-script-status');
+    const barEl = document.getElementById('fw-script-bar');
+    const progressEl = document.getElementById('fw-script-progress');
+    if (!progressEl) return;
+    btn.disabled = true;
+    progressEl.classList.remove('hidden');
+    try {
+      await window.installScriptUpdate(
+        latestFirmwareInfo.scriptUrl,
+        msg => { statusEl.textContent = msg; },
+        pct => { barEl.value = pct; }
+      );
+    } catch (e) {
+      statusEl.textContent = `Error: ${e.message}`;
+      btn.disabled = false;
+    }
+  });
+}
+
 function initFlashButton() {
   const btn = document.getElementById('fw-flash-btn');
   if (!btn) return;

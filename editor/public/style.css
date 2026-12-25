@@ -489,6 +489,36 @@ button:disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
   accent-color: var(--accent-bg);
 }
 
+#fw-script-install {
+  padding: 5px 14px;
+  background: var(--accent-bg);
+  color: #000;
+  font-weight: 600;
+  font-size: 12px;
+  border-radius: var(--radius);
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+}
+#fw-script-install:hover:not(:disabled) { background: var(--accent-hover); }
+#fw-script-install:disabled { opacity: 0.5; cursor: default; }
+#fw-script-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#fw-script-status {
+  font-size: 12px;
+  color: var(--text-muted);
+  flex: 1;
+}
+#fw-script-bar {
+  width: 140px;
+  height: 6px;
+  accent-color: var(--accent-bg);
+}
+
 #script-update-banner {
   display: flex; align-items: center; gap: 12px;
   margin: 12px 24px 0;
