@@ -29,6 +29,12 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
+  const url = event.request.url;
+  if (url.startsWith('https://raw.githubusercontent.com') ||
+      url.startsWith('https://api.github.com') ||
+      url.startsWith('https://picoflash.org')) {
+    return; // let the browser handle these directly
+  }
   event.respondWith(
     fetch(event.request)
       .then((response) => {

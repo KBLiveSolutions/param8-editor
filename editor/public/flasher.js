@@ -31,21 +31,11 @@ function buildSectors(blocks) {
 }
 
 async function downloadUF2(url) {
-  // GitHub release download URLs don't send CORS headers — reroute via the API
+  // Reroute GitHub release URLs to raw.githubusercontent.com (CORS-safe)
   const m = url.match(/github\.com\/([^/]+\/[^/]+)\/releases\/download\/v([^/]+)\/(.+)/i);
   if (m) {
-    const [, repo, version, filename] = m;
-    const relRes = await fetch(`https://api.github.com/repos/${repo}/releases/tags/v${version}`);
-    if (!relRes.ok) throw new Error(`Release v${version} not found`);
-    const rel = await relRes.json();
-    const asset = rel.assets.find(a => a.name === filename);
-    if (!asset) throw new Error(`${filename} not found in release v${version}`);
-    const assetRes = await fetch(
-      `https://api.github.com/repos/${repo}/releases/assets/${asset.id}`,
-      { headers: { Accept: 'application/octet-stream' }, cache: 'no-store' }
-    );
-    if (!assetRes.ok) throw new Error(`Download failed (HTTP ${assetRes.status})`);
-    return assetRes.arrayBuffer();
+    const [, repo, , filename] = m;
+    url = `https://raw.githubusercontent.com/${repo}/main/${filename}`;
   }
   const res = await fetch(url, { cache: 'no-store' });
   if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`);
