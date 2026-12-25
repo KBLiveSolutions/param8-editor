@@ -30,11 +30,31 @@ function buildSectors(blocks) {
   return [...map.entries()].sort(([a], [b]) => a - b);
 }
 
+async function downloadUF2(url) {
+  // GitHub release download URLs don't send CORS headers — reroute via the API
+  const m = url.match(/github\.com\/([^/]+\/[^/]+)\/releases\/download\/v([^/]+)\/(.+)/i);
+  if (m) {
+    const [, repo, version, filename] = m;
+    const relRes = await fetch(`https://api.github.com/repos/${repo}/releases/tags/v${version}`);
+    if (!relRes.ok) throw new Error(`Release v${version} not found`);
+    const rel = await relRes.json();
+    const asset = rel.assets.find(a => a.name === filename);
+    if (!asset) throw new Error(`${filename} not found in release v${version}`);
+    const assetRes = await fetch(
+      `https://api.github.com/repos/${repo}/releases/assets/${asset.id}`,
+      { headers: { Accept: 'application/octet-stream' }, cache: 'no-store' }
+    );
+    if (!assetRes.ok) throw new Error(`Download failed (HTTP ${assetRes.status})`);
+    return assetRes.arrayBuffer();
+  }
+  const res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`);
+  return res.arrayBuffer();
+}
+
 async function flashFirmware(uf2Url, onStatus, onProgress) {
   onStatus('Downloading firmware…'); onProgress(0);
-  const res = await fetch(uf2Url, { cache: 'no-store' });
-  if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`);
-  const buf = await res.arrayBuffer();
+  const buf = await downloadUF2(uf2Url);
 
   onStatus('Parsing UF2…'); onProgress(8);
   const sectors = buildSectors(parseUF2(buf));
