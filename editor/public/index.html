@@ -36,9 +36,16 @@
       <div id="fw-update-banner" class="hidden">
         <span id="fw-update-text"></span>
         <div class="fw-update-row">
-          <a id="fw-update-download" href="#" download>Download .uf2</a>
+          <button id="fw-flash-btn" class="hidden">Install update</button>
+          <a id="fw-update-download" href="#" download class="fw-manual-link">Download .uf2</a>
           <a id="fw-update-changelog" href="#" target="_blank" class="hidden">View changelog</a>
-          <span class="fw-update-instructions">Plug your device while holding Shift. A USB disk named RPI-RP2 will appear. Drag and drop the .uf2 onto it.</span>
+        </div>
+        <div id="fw-flash-progress" class="hidden">
+          <span id="fw-flash-status"></span>
+          <progress id="fw-flash-bar" value="0" max="100"></progress>
+        </div>
+        <div id="fw-flash-instructions" class="fw-update-row hidden">
+          <span class="fw-update-instructions">Put param8 in bootloader mode: hold Shift while plugging USB. A drive named RPI-RP2 will appear, then click Install update.</span>
         </div>
         <div id="fw-script-row" class="fw-update-row hidden">
           <button id="fw-script-download">Download script update</button>
@@ -228,5 +235,6 @@
 
   <script src="controller.js"></script>
   <script src="app.js"></script>
+  <script type="module" src="flasher.js"></script>
 </body>
 </html>

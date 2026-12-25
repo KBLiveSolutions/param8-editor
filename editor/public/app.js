@@ -33,6 +33,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initControllerUI();
   autoConnect();
   fetchLatestFirmwareInfo();
+  initFlashButton();
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js");

@@ -511,10 +511,12 @@ async function fetchLatestFirmwareInfo() {
   updateFirmwareVersionUI();
 }
 
-function fwAtLeast(major, minor) {
+function fwAtLeast(major, minor, patch = 0) {
   if (!currentFirmwareVersion) return true;
-  const [ma, mi] = currentFirmwareVersion.split('.').map(Number);
-  return ma > major || (ma === major && mi >= minor);
+  const [ma, mi, pa = 0] = currentFirmwareVersion.split('.').map(Number);
+  if (ma !== major) return ma > major;
+  if (mi !== minor) return mi > minor;
+  return pa >= patch;
 }
 
 function applyFirmwareCapabilities() {
@@ -563,6 +565,19 @@ function updateFirmwareVersionUI() {
         scriptRow.classList.remove("hidden");
       } else if (scriptRow) {
         scriptRow.classList.add("hidden");
+      }
+      const flashBtn = document.getElementById('fw-flash-btn');
+      const flashInstructions = document.getElementById('fw-flash-instructions');
+      if (flashBtn) {
+        if ('usb' in navigator) {
+          flashBtn.classList.remove('hidden');
+          if (flashInstructions) {
+            const needsManual = !serialWriter || !fwAtLeast(1, 1, 2);
+            flashInstructions.classList.toggle('hidden', !needsManual);
+          }
+        } else {
+          flashBtn.classList.add('hidden');
+        }
       }
       banner.classList.remove("hidden");
       return;
@@ -1739,3 +1754,36 @@ function renderGlobalControls() {
 document.addEventListener('click', () => {
   document.querySelectorAll('.fnm-dropdown').forEach(d => { d.style.display = 'none'; });
 });
+
+function initFlashButton() {
+  const btn = document.getElementById('fw-flash-btn');
+  if (!btn) return;
+  btn.addEventListener('click', async () => {
+    if (!latestFirmwareInfo) return;
+    const uf2Url = `https://github.com/${FW_REPO}/releases/download/v${latestFirmwareInfo.version}/${latestFirmwareInfo.file}`;
+    const statusEl = document.getElementById('fw-flash-status');
+    const barEl = document.getElementById('fw-flash-bar');
+    const progressEl = document.getElementById('fw-flash-progress');
+    if (!progressEl) return;
+
+    btn.disabled = true;
+    progressEl.classList.remove('hidden');
+
+    if (serialWriter && fwAtLeast(1, 1, 2)) {
+      statusEl.textContent = 'Rebooting param8 to bootloader…';
+      await serialSend([0xf0, 0x6f, 0x2d, 0xf7]);
+      await new Promise(r => setTimeout(r, 1500));
+    }
+
+    try {
+      await window.picoFlashFirmware(
+        uf2Url,
+        msg => { statusEl.textContent = msg; },
+        pct => { barEl.value = pct; }
+      );
+    } catch (e) {
+      statusEl.textContent = `Error: ${e.message}`;
+      btn.disabled = false;
+    }
+  });
+}
