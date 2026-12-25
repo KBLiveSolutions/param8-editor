@@ -547,8 +547,7 @@ function updateFirmwareVersionUI() {
   if (currentFirmwareVersion && latestFirmwareInfo && latestFirmwareInfo.version) {
     if (compareVersions(latestFirmwareInfo.version, currentFirmwareVersion) > 0) {
       textEl.textContent = `Firmware update available: v${latestFirmwareInfo.version}`;
-      downloadLink.href = `https://github.com/${FW_REPO}/releases/download/v${latestFirmwareInfo.version}/${latestFirmwareInfo.file}`;
-      downloadLink.setAttribute("download", latestFirmwareInfo.file);
+
       const changelogLink = document.getElementById("fw-update-changelog");
       if (changelogLink) {
         if (latestFirmwareInfo.changelogUrl) {
@@ -558,27 +557,33 @@ function updateFirmwareVersionUI() {
           changelogLink.classList.add("hidden");
         }
       }
+
+      const flashBtn = document.getElementById('fw-flash-btn');
+      const webUsbAvailable = 'usb' in navigator;
+      if (flashBtn) flashBtn.classList.toggle('hidden', !webUsbAvailable);
+
+      // Show download link as fallback for browsers without WebUSB
+      if (downloadLink) {
+        downloadLink.href = `https://github.com/${FW_REPO}/releases/download/v${latestFirmwareInfo.version}/${latestFirmwareInfo.file}`;
+        downloadLink.setAttribute("download", latestFirmwareInfo.file);
+        downloadLink.classList.toggle('hidden', webUsbAvailable);
+      }
+
       const scriptRow = document.getElementById("fw-script-row");
-      const scriptBtn = document.getElementById("fw-script-download");
-      if (scriptRow && scriptBtn && latestFirmwareInfo.scriptUrl) {
-        scriptBtn.onclick = () => window.open(latestFirmwareInfo.scriptUrl, "_blank");
+      if (scriptRow && latestFirmwareInfo.scriptUrl) {
+        const scriptInstall = document.getElementById("fw-script-install");
+        const scriptDownload = document.getElementById("fw-script-download");
+        const fsAvailable = 'showDirectoryPicker' in window;
+        if (scriptInstall) scriptInstall.classList.toggle('hidden', !fsAvailable);
+        if (scriptDownload) {
+          scriptDownload.href = latestFirmwareInfo.scriptUrl;
+          scriptDownload.classList.toggle('hidden', fsAvailable);
+        }
         scriptRow.classList.remove("hidden");
       } else if (scriptRow) {
         scriptRow.classList.add("hidden");
       }
-      const flashBtn = document.getElementById('fw-flash-btn');
-      const flashInstructions = document.getElementById('fw-flash-instructions');
-      if (flashBtn) {
-        if ('usb' in navigator) {
-          flashBtn.classList.remove('hidden');
-          if (flashInstructions) {
-            const needsManual = !serialWriter || !fwAtLeast(1, 1, 2);
-            flashInstructions.classList.toggle('hidden', !needsManual);
-          }
-        } else {
-          flashBtn.classList.add('hidden');
-        }
-      }
+
       banner.classList.remove("hidden");
       return;
     }
@@ -1760,8 +1765,6 @@ function initScriptInstallButton() {
   if (!btn) return;
   if ('showDirectoryPicker' in window) {
     btn.classList.remove('hidden');
-    const instructions = document.getElementById('fw-script-instructions');
-    if (instructions) instructions.classList.add('hidden');
   }
   btn.addEventListener('click', async () => {
     if (!latestFirmwareInfo?.scriptUrl) return;

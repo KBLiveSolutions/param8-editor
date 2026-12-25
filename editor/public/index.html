@@ -37,24 +37,20 @@
         <span id="fw-update-text"></span>
         <div class="fw-update-row">
           <button id="fw-flash-btn" class="hidden">Install update</button>
-          <a id="fw-update-download" href="#" download class="fw-manual-link">Download .uf2</a>
           <a id="fw-update-changelog" href="#" target="_blank" class="hidden">View changelog</a>
+          <a id="fw-update-download" href="#" download class="fw-manual-link hidden">Download .uf2</a>
         </div>
         <div id="fw-flash-progress" class="hidden">
           <span id="fw-flash-status"></span>
           <progress id="fw-flash-bar" value="0" max="100"></progress>
         </div>
-        <div id="fw-flash-instructions" class="fw-update-row hidden">
-          <span class="fw-update-instructions">Put param8 in bootloader mode: hold Shift while plugging USB. A drive named RPI-RP2 will appear, then click Install update.</span>
-        </div>
         <div id="fw-script-row" class="fw-update-row hidden">
           <button id="fw-script-install" class="hidden">Install script</button>
-          <button id="fw-script-download">Download script</button>
+          <a id="fw-script-download" href="#" class="fw-manual-link hidden">Download script</a>
           <div id="fw-script-progress" class="hidden">
             <span id="fw-script-status"></span>
             <progress id="fw-script-bar" value="0" max="100"></progress>
           </div>
-          <span id="fw-script-instructions" class="fw-update-instructions">Unzip and replace the <strong>param8</strong> folder in your Ableton Live Remote Scripts directory, then restart Live.</span>
         </div>
       </div>
       <div id="script-update-banner" class="hidden">
