@@ -79,8 +79,9 @@ export async function installScriptUpdate(zipUrl, onStatus, onProgress) {
     prefix && p.startsWith(prefix) ? p.slice(prefix.length) : p, d
   ]).filter(([p]) => p);
 
-  onStatus('Select the param8 folder in your Remote Scripts directory…'); onProgress(40);
-  const dirHandle = await getScriptDir();
+  onStatus('Select your Remote Scripts folder…'); onProgress(40);
+  const remoteScriptsHandle = await getScriptDir();
+  const dirHandle = await remoteScriptsHandle.getDirectoryHandle('param8', { create: true });
 
   onStatus('Installing…'); onProgress(50);
   for (let i = 0; i < stripped.length; i++) {
