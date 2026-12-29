@@ -682,6 +682,12 @@ function onMessage(d) {
     return;
   }
 
+  if (status === 0x2E) {
+    const select = document.getElementById("encoder-speed-select");
+    if (select) select.value = String(d[3] & 0x07);
+    return;
+  }
+
   if (status === 0x2c) {
     const idx = d[3];
     if (idx === 2 || idx === 3) {
@@ -1495,6 +1501,10 @@ function initControllerUI() {
 
   document.getElementById("devlock-select").addEventListener("change", (e) => {
     serialSend([0xf0, 0x6f, 0x2a, parseInt(e.target.value), 0xf7]);
+  });
+
+  document.getElementById("encoder-speed-select").addEventListener("change", (e) => {
+    serialSend([0xf0, 0x6f, 0x2e, parseInt(e.target.value), 0xf7]);
   });
 
   for (const type of ['latch', 'revert']) {
