@@ -545,51 +545,70 @@ function updateFirmwareVersionUI() {
     if (sep) sep.classList.remove("hidden");
   }
 
-  if (currentFirmwareVersion && latestFirmwareInfo && latestFirmwareInfo.version) {
-    if (compareVersions(latestFirmwareInfo.version, currentFirmwareVersion) > 0) {
-      textEl.textContent = `Firmware update available: v${latestFirmwareInfo.version}`;
+  const fwUpdateAvailable = currentFirmwareVersion && latestFirmwareInfo?.version &&
+    compareVersions(latestFirmwareInfo.version, currentFirmwareVersion) > 0;
 
-      const changelogLink = document.getElementById("fw-update-changelog");
-      if (changelogLink) {
-        if (latestFirmwareInfo.changelogUrl) {
-          changelogLink.href = latestFirmwareInfo.changelogUrl;
-          changelogLink.classList.remove("hidden");
-        } else {
-          changelogLink.classList.add("hidden");
-        }
+  if (fwUpdateAvailable) {
+    textEl.textContent = `Firmware update available: v${latestFirmwareInfo.version}`;
+
+    const changelogLink = document.getElementById("fw-update-changelog");
+    if (changelogLink) {
+      if (latestFirmwareInfo.changelogUrl) {
+        changelogLink.href = latestFirmwareInfo.changelogUrl;
+        changelogLink.classList.remove("hidden");
+      } else {
+        changelogLink.classList.add("hidden");
       }
+    }
 
-      const flashBtn = document.getElementById('fw-flash-btn');
-      const webUsbAvailable = 'usb' in navigator;
-      if (flashBtn) flashBtn.classList.toggle('hidden', !webUsbAvailable);
+    const flashBtn = document.getElementById('fw-flash-btn');
+    const webUsbAvailable = 'usb' in navigator;
+    if (flashBtn) flashBtn.classList.toggle('hidden', !webUsbAvailable);
 
-      // Show download link as fallback for browsers without WebUSB
-      if (downloadLink) {
-        downloadLink.href = `https://github.com/${FW_REPO}/releases/download/v${latestFirmwareInfo.version}/${latestFirmwareInfo.file}`;
-        downloadLink.setAttribute("download", latestFirmwareInfo.file);
-        downloadLink.classList.toggle('hidden', webUsbAvailable);
-      }
+    if (downloadLink) {
+      downloadLink.href = `https://github.com/${FW_REPO}/releases/download/v${latestFirmwareInfo.version}/${latestFirmwareInfo.file}`;
+      downloadLink.setAttribute("download", latestFirmwareInfo.file);
+      downloadLink.classList.toggle('hidden', webUsbAvailable);
+    }
+  } else {
+    textEl.textContent = '';
+    const changelogLink = document.getElementById("fw-update-changelog");
+    if (changelogLink) changelogLink.classList.add("hidden");
+    const flashBtn = document.getElementById('fw-flash-btn');
+    if (flashBtn) flashBtn.classList.add('hidden');
+    if (downloadLink) downloadLink.classList.add('hidden');
+  }
 
-      const scriptRow = document.getElementById("fw-script-row");
-      if (scriptRow && latestFirmwareInfo.scriptUrl) {
+  checkScriptVersion().then(scriptNeedsUpdate => {
+    const scriptRow = document.getElementById("fw-script-row");
+    if (scriptRow) {
+      if (scriptNeedsUpdate && latestFirmwareInfo?.scriptUrl) {
+        const fsAvailable = 'showDirectoryPicker' in window;
         const scriptInstall = document.getElementById("fw-script-install");
         const scriptDownload = document.getElementById("fw-script-download");
-        const fsAvailable = 'showDirectoryPicker' in window;
         if (scriptInstall) scriptInstall.classList.toggle('hidden', !fsAvailable);
         if (scriptDownload) {
           scriptDownload.href = latestFirmwareInfo.scriptUrl;
           scriptDownload.classList.toggle('hidden', fsAvailable);
         }
-        scriptRow.classList.remove("hidden");
-      } else if (scriptRow) {
-        scriptRow.classList.add("hidden");
       }
-
-      banner.classList.remove("hidden");
-      return;
+      scriptRow.classList.toggle('hidden', !scriptNeedsUpdate);
     }
-  }
-  banner.classList.add("hidden");
+    banner.classList.toggle('hidden', !fwUpdateAvailable && !scriptNeedsUpdate);
+  });
+}
+
+async function checkScriptVersion() {
+  if (!latestFirmwareInfo?.scriptUrl) return false;
+  const latestVer = latestFirmwareInfo.scriptUrl.match(/\/v(\d+\.\d+[\.\d]*)\//)?.[1];
+  if (!latestVer) return false;
+
+  const installedVer = window.getInstalledScriptVersion
+    ? await window.getInstalledScriptVersion()
+    : null;
+
+  if (!installedVer) return true; // never installed via editor
+  return compareVersions(latestVer, installedVer) > 0;
 }
 
 async function checkScriptSetup() {
@@ -1807,8 +1826,10 @@ function initScriptInstallButton() {
     btn.disabled = true;
     progressEl.classList.remove('hidden');
     try {
+      const scriptVer = latestFirmwareInfo.scriptUrl.match(/\/v(\d+\.\d+[\.\d]*)\//)?.[1] ?? null;
       await window.installScriptUpdate(
         latestFirmwareInfo.scriptUrl,
+        scriptVer,
         msg => { statusEl.textContent = msg; },
         pct => { barEl.value = pct; }
       );

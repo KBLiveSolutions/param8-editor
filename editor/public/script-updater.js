@@ -3,6 +3,7 @@ import { unzip } from 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js'
 const DB_NAME = 'param8-editor';
 const DB_STORE = 'handles';
 const HANDLE_KEY = 'script-dir';
+const VERSION_KEY = 'script-version';
 
 async function openDB() {
   return new Promise((resolve, reject) => {
@@ -19,6 +20,25 @@ async function getStoredHandle() {
     const req = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get(HANDLE_KEY);
     req.onsuccess = e => resolve(e.target.result || null);
     req.onerror = () => resolve(null);
+  });
+}
+
+export async function getInstalledScriptVersion() {
+  const db = await openDB();
+  return new Promise(resolve => {
+    const req = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get(VERSION_KEY);
+    req.onsuccess = e => resolve(e.target.result || null);
+    req.onerror = () => resolve(null);
+  });
+}
+
+async function storeInstalledScriptVersion(version) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(DB_STORE, 'readwrite');
+    tx.objectStore(DB_STORE).put(version, VERSION_KEY);
+    tx.oncomplete = resolve;
+    tx.onerror = e => reject(e.target.error);
   });
 }
 
@@ -79,7 +99,7 @@ export async function pickScriptDir() {
   return handle;
 }
 
-export async function installScriptUpdate(zipUrl, onStatus, onProgress) {
+export async function installScriptUpdate(zipUrl, version, onStatus, onProgress) {
   onStatus('Downloading script…'); onProgress(0);
   const zipData = await downloadZip(zipUrl);
 
@@ -120,12 +140,14 @@ export async function installScriptUpdate(zipUrl, onStatus, onProgress) {
     onProgress(50 + Math.round(((i + 1) / stripped.length) * 45));
   }
 
+  if (version) await storeInstalledScriptVersion(version);
   onStatus('Done — restart Live to apply the update.'); onProgress(100);
 }
 
 window.installScriptUpdate = installScriptUpdate;
 window.hasStoredScriptDir = hasStoredScriptDir;
 window.pickScriptDir = pickScriptDir;
+window.getInstalledScriptVersion = getInstalledScriptVersion;
 
 // Show setup banner on first load if no directory is stored yet
 if ('showDirectoryPicker' in window) {
