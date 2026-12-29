@@ -45,8 +45,9 @@
           <progress id="fw-flash-bar" value="0" max="100"></progress>
         </div>
         <div id="fw-script-row" class="fw-update-row hidden">
-          <button id="fw-script-install" class="hidden">Install script</button>
+          <button id="fw-script-install" disabled>Install script</button>
           <a id="fw-script-download" href="#" class="fw-manual-link hidden">Download script</a>
+          <span id="fw-script-setup-hint" class="hidden">— <button id="script-setup-btn" class="link-btn">Select your User Library first</button></span>
           <div id="fw-script-progress" class="hidden">
             <span id="fw-script-status"></span>
             <progress id="fw-script-bar" value="0" max="100"></progress>
@@ -55,10 +56,6 @@
       </div>
       <div id="script-update-banner" class="hidden">
         <span>The Ableton script is outdated. Please update it to match the firmware version.</span>
-      </div>
-      <div id="script-setup-banner" class="hidden">
-        <span>To enable automatic script updates, select your Ableton User Library folder.</span>
-        <button id="script-setup-btn">Select User Library</button>
       </div>
 
       <!-- User tab -->

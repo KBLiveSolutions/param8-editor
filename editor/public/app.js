@@ -35,7 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
   fetchLatestFirmwareInfo();
   initFlashButton();
   initScriptInstallButton();
-  initScriptSetupButton();
+  initScriptSetupButton(); // wires the inline "Select User Library" link
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js");

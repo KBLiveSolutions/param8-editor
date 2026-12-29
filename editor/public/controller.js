@@ -509,7 +509,6 @@ async function fetchLatestFirmwareInfo() {
     latestFirmwareInfo = null;
   }
   updateFirmwareVersionUI();
-  checkScriptSetup();
 }
 
 function fwAtLeast(major, minor, patch = 0) {
@@ -581,21 +580,26 @@ function updateFirmwareVersionUI() {
 
   checkScriptVersion().then(async scriptNeedsUpdate => {
     const scriptRow = document.getElementById("fw-script-row");
-    if (scriptRow) {
-      if (scriptNeedsUpdate && latestFirmwareInfo?.scriptUrl) {
-        const fsAvailable = 'showDirectoryPicker' in window;
-        const hasDir = fsAvailable && window.hasStoredScriptDir
-          ? await window.hasStoredScriptDir()
-          : false;
-        const scriptInstall = document.getElementById("fw-script-install");
-        const scriptDownload = document.getElementById("fw-script-download");
-        if (scriptInstall) scriptInstall.classList.toggle('hidden', !hasDir);
-        if (scriptDownload) {
-          scriptDownload.href = latestFirmwareInfo.scriptUrl;
-          scriptDownload.classList.toggle('hidden', fsAvailable);
-        }
+    if (scriptRow && scriptNeedsUpdate && latestFirmwareInfo?.scriptUrl) {
+      const fsAvailable = 'showDirectoryPicker' in window;
+      const hasDir = fsAvailable && window.hasStoredScriptDir
+        ? await window.hasStoredScriptDir()
+        : false;
+      const scriptInstall = document.getElementById("fw-script-install");
+      const scriptDownload = document.getElementById("fw-script-download");
+      const setupHint = document.getElementById("fw-script-setup-hint");
+      if (scriptInstall) {
+        scriptInstall.classList.toggle('hidden', !fsAvailable);
+        scriptInstall.disabled = !hasDir;
       }
-      scriptRow.classList.toggle('hidden', !scriptNeedsUpdate);
+      if (setupHint) setupHint.classList.toggle('hidden', !fsAvailable || hasDir);
+      if (scriptDownload) {
+        scriptDownload.href = latestFirmwareInfo.scriptUrl;
+        scriptDownload.classList.toggle('hidden', fsAvailable);
+      }
+      scriptRow.classList.remove('hidden');
+    } else if (scriptRow) {
+      scriptRow.classList.add('hidden');
     }
     banner.classList.toggle('hidden', !fwUpdateAvailable && !scriptNeedsUpdate);
   });
@@ -614,13 +618,6 @@ async function checkScriptVersion() {
   return compareVersions(latestVer, installedVer) > 0;
 }
 
-async function checkScriptSetup() {
-  const banner = document.getElementById('script-setup-banner');
-  if (!banner || !('showDirectoryPicker' in window)) return;
-  if (!window.hasStoredScriptDir) return; // module not loaded yet
-  const stored = await window.hasStoredScriptDir();
-  banner.classList.toggle('hidden', !!stored);
-}
 
 function updateScriptVersionUI() {
   const banner = document.getElementById("script-update-banner");
@@ -1807,7 +1804,7 @@ function initScriptSetupButton() {
   btn.addEventListener('click', async () => {
     try {
       await window.pickScriptDir?.();
-      document.getElementById('script-setup-banner')?.classList.add('hidden');
+      updateFirmwareVersionUI(); // refresh install button state
     } catch (e) {
       if (e.name !== 'AbortError') console.error('Script dir pick failed:', e);
     }
@@ -1817,9 +1814,6 @@ function initScriptSetupButton() {
 function initScriptInstallButton() {
   const btn = document.getElementById('fw-script-install');
   if (!btn) return;
-  if ('showDirectoryPicker' in window) {
-    btn.classList.remove('hidden');
-  }
   btn.addEventListener('click', async () => {
     if (!latestFirmwareInfo?.scriptUrl) return;
     const statusEl = document.getElementById('fw-script-status');

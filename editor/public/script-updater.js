@@ -159,11 +159,3 @@ window.hasStoredScriptDir = hasStoredScriptDir;
 window.pickScriptDir = pickScriptDir;
 window.getInstalledScriptVersion = getInstalledScriptVersion;
 
-// Show setup banner on first load if no directory is stored yet
-if ('showDirectoryPicker' in window) {
-  hasStoredScriptDir().then(stored => {
-    if (!stored) {
-      document.getElementById('script-setup-banner')?.classList.remove('hidden');
-    }
-  });
-}
