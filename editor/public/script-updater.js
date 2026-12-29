@@ -75,7 +75,7 @@ async function getRootHandle() {
   }
   handle = await window.showDirectoryPicker({
     id: 'param8-user-library',
-    startIn: 'music',
+    startIn: navigator.userAgent.includes('Windows') ? 'documents' : 'music',
     mode: 'readwrite'
   });
   await saveHandle(handle);
@@ -135,7 +135,7 @@ async function validateUserLibrary(handle) {
 export async function pickScriptDir() {
   const handle = await window.showDirectoryPicker({
     id: 'param8-user-library',
-    startIn: 'music',
+    startIn: navigator.userAgent.includes('Windows') ? 'documents' : 'music',
     mode: 'readwrite'
   });
   const valid = await validateUserLibrary(handle);
