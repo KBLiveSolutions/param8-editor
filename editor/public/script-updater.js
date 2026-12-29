@@ -52,7 +52,20 @@ async function saveHandle(handle) {
   });
 }
 
-async function getScriptDir() {
+// Resolve the param8 target directory from whatever handle is stored:
+//   - 'param8'         → stored handle IS the target (oldest behaviour)
+//   - 'Remote Scripts' → old behaviour: param8 is a direct child
+//   - anything else    → new behaviour: User Library → Remote Scripts → param8
+async function resolveParam8Dir(rootHandle) {
+  if (rootHandle.name === 'param8') return rootHandle;
+  if (rootHandle.name === 'Remote Scripts') {
+    return rootHandle.getDirectoryHandle('param8', { create: true });
+  }
+  const rs = await rootHandle.getDirectoryHandle('Remote Scripts', { create: true });
+  return rs.getDirectoryHandle('param8', { create: true });
+}
+
+async function getRootHandle() {
   let handle = await getStoredHandle();
   if (handle) {
     const perm = await handle.queryPermission({ mode: 'readwrite' });
@@ -94,8 +107,8 @@ export async function pickScriptDir() {
     mode: 'readwrite'
   });
   await saveHandle(handle);
-  // Ensure the param8 subfolder exists right away
-  await handle.getDirectoryHandle('param8', { create: true });
+  // Pre-create Remote Scripts/param8/ so it's visible right away
+  await resolveParam8Dir(handle);
   return handle;
 }
 
@@ -118,12 +131,9 @@ export async function installScriptUpdate(zipUrl, version, onStatus, onProgress)
     prefix && p.startsWith(prefix) ? p.slice(prefix.length) : p, d
   ]).filter(([p]) => p);
 
-  onStatus('Select your Remote Scripts folder…'); onProgress(40);
-  const remoteScriptsHandle = await getScriptDir();
-  // If stored handle already points to the param8 folder itself (old behaviour), use it directly
-  const dirHandle = remoteScriptsHandle.name === 'param8'
-    ? remoteScriptsHandle
-    : await remoteScriptsHandle.getDirectoryHandle('param8', { create: true });
+  onStatus('Locating Remote Scripts folder…'); onProgress(40);
+  const rootHandle = await getRootHandle();
+  const dirHandle = await resolveParam8Dir(rootHandle);
 
   onStatus('Installing…'); onProgress(50);
   for (let i = 0; i < stripped.length; i++) {
