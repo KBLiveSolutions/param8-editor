@@ -74,7 +74,7 @@ async function getRootHandle() {
     if (req === 'granted') return handle;
   }
   handle = await window.showDirectoryPicker({
-    id: 'param8-scripts',
+    id: 'param8-user-library',
     startIn: 'music',
     mode: 'readwrite'
   });
@@ -102,7 +102,7 @@ export async function hasStoredScriptDir() {
 
 export async function pickScriptDir() {
   const handle = await window.showDirectoryPicker({
-    id: 'param8-scripts',
+    id: 'param8-user-library',
     startIn: 'music',
     mode: 'readwrite'
   });
