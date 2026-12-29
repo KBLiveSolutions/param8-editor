@@ -98,7 +98,10 @@ export async function installScriptUpdate(zipUrl, onStatus, onProgress) {
 
   onStatus('Select your Remote Scripts folder…'); onProgress(40);
   const remoteScriptsHandle = await getScriptDir();
-  const dirHandle = await remoteScriptsHandle.getDirectoryHandle('param8', { create: true });
+  // If stored handle already points to the param8 folder itself (old behaviour), use it directly
+  const dirHandle = remoteScriptsHandle.name === 'param8'
+    ? remoteScriptsHandle
+    : await remoteScriptsHandle.getDirectoryHandle('param8', { create: true });
 
   onStatus('Installing…'); onProgress(50);
   for (let i = 0; i < stripped.length; i++) {
