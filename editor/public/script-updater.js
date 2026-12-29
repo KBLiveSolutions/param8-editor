@@ -74,6 +74,8 @@ export async function pickScriptDir() {
     mode: 'readwrite'
   });
   await saveHandle(handle);
+  // Ensure the param8 subfolder exists right away
+  await handle.getDirectoryHandle('param8', { create: true });
   return handle;
 }
 
@@ -124,3 +126,12 @@ export async function installScriptUpdate(zipUrl, onStatus, onProgress) {
 window.installScriptUpdate = installScriptUpdate;
 window.hasStoredScriptDir = hasStoredScriptDir;
 window.pickScriptDir = pickScriptDir;
+
+// Show setup banner on first load if no directory is stored yet
+if ('showDirectoryPicker' in window) {
+  hasStoredScriptDir().then(stored => {
+    if (!stored) {
+      document.getElementById('script-setup-banner')?.classList.remove('hidden');
+    }
+  });
+}

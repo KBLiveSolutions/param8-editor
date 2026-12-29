@@ -594,7 +594,7 @@ function updateFirmwareVersionUI() {
 
 async function checkScriptSetup() {
   const banner = document.getElementById('script-setup-banner');
-  if (!banner || !('showDirectoryPicker' in window) || !currentFirmwareVersion) return;
+  if (!banner || !('showDirectoryPicker' in window)) return;
   if (!window.hasStoredScriptDir) return; // module not loaded yet
   const stored = await window.hasStoredScriptDir();
   banner.classList.toggle('hidden', !!stored);
