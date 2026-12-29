@@ -100,12 +100,27 @@ export async function hasStoredScriptDir() {
   return perm === 'granted';
 }
 
+const UL_MARKERS = ['Samples', 'Presets', 'Remote Scripts', 'Clips', 'Grooves', 'Defaults', 'Templates'];
+
+async function validateUserLibrary(handle) {
+  let found = 0;
+  for (const name of UL_MARKERS) {
+    try {
+      await handle.getDirectoryHandle(name);
+      if (++found >= 2) return true;
+    } catch (_) {}
+  }
+  return false;
+}
+
 export async function pickScriptDir() {
   const handle = await window.showDirectoryPicker({
     id: 'param8-user-library',
     startIn: 'music',
     mode: 'readwrite'
   });
+  const valid = await validateUserLibrary(handle);
+  if (!valid) throw new Error('This doesn\'t look like an Ableton User Library folder. Please select the folder that contains Samples, Presets, Remote Scripts, etc.');
   await saveHandle(handle);
   // Pre-create Remote Scripts/param8/ so it's visible right away
   await resolveParam8Dir(handle);

@@ -1802,11 +1802,14 @@ function initScriptSetupButton() {
   const btn = document.getElementById('script-setup-btn');
   if (!btn || !('showDirectoryPicker' in window)) return;
   btn.addEventListener('click', async () => {
+    const hint = document.getElementById('fw-script-setup-hint');
     try {
       await window.pickScriptDir?.();
-      updateFirmwareVersionUI(); // refresh install button state
+      updateFirmwareVersionUI();
     } catch (e) {
-      if (e.name !== 'AbortError') console.error('Script dir pick failed:', e);
+      if (e.name === 'AbortError') return;
+      if (hint) hint.innerHTML = `— <span style="color:var(--danger,#e06c75)">${e.message}</span> <button id="script-setup-btn" class="link-btn">Try again</button>`;
+      initScriptSetupButton(); // re-wire the new button
     }
   });
 }
