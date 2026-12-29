@@ -607,6 +607,13 @@ function updateFirmwareVersionUI() {
 
 async function checkScriptVersion() {
   if (!latestFirmwareInfo?.scriptUrl) return false;
+
+  // If directory is configured, check the folder actually exists on disk
+  if (window.hasStoredScriptDir && await window.hasStoredScriptDir()) {
+    const onDisk = window.scriptIsInstalled ? await window.scriptIsInstalled() : true;
+    if (!onDisk) return true; // folder was deleted, needs reinstall
+  }
+
   const latestVer = latestFirmwareInfo.scriptUrl.match(/\/v(\d+\.\d+[\.\d]*)\//)?.[1];
   if (!latestVer) return false;
 

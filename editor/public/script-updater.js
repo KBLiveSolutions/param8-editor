@@ -100,6 +100,25 @@ export async function hasStoredScriptDir() {
   return perm === 'granted';
 }
 
+export async function scriptIsInstalled() {
+  const handle = await getStoredHandle();
+  if (!handle) return false;
+  const perm = await handle.queryPermission({ mode: 'readwrite' });
+  if (perm !== 'granted') return false;
+  try {
+    if (handle.name === 'param8') return true;
+    if (handle.name === 'Remote Scripts') {
+      await handle.getDirectoryHandle('param8');
+      return true;
+    }
+    const rs = await handle.getDirectoryHandle('Remote Scripts');
+    await rs.getDirectoryHandle('param8');
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 const UL_MARKERS = ['Samples', 'Presets', 'Remote Scripts', 'Clips', 'Grooves', 'Defaults', 'Templates'];
 
 async function validateUserLibrary(handle) {
@@ -171,6 +190,7 @@ export async function installScriptUpdate(zipUrl, version, onStatus, onProgress)
 
 window.installScriptUpdate = installScriptUpdate;
 window.hasStoredScriptDir = hasStoredScriptDir;
+window.scriptIsInstalled = scriptIsInstalled;
 window.pickScriptDir = pickScriptDir;
 window.getInstalledScriptVersion = getInstalledScriptVersion;
 
