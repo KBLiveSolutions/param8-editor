@@ -579,14 +579,17 @@ function updateFirmwareVersionUI() {
     if (downloadLink) downloadLink.classList.add('hidden');
   }
 
-  checkScriptVersion().then(scriptNeedsUpdate => {
+  checkScriptVersion().then(async scriptNeedsUpdate => {
     const scriptRow = document.getElementById("fw-script-row");
     if (scriptRow) {
       if (scriptNeedsUpdate && latestFirmwareInfo?.scriptUrl) {
         const fsAvailable = 'showDirectoryPicker' in window;
+        const hasDir = fsAvailable && window.hasStoredScriptDir
+          ? await window.hasStoredScriptDir()
+          : false;
         const scriptInstall = document.getElementById("fw-script-install");
         const scriptDownload = document.getElementById("fw-script-download");
-        if (scriptInstall) scriptInstall.classList.toggle('hidden', !fsAvailable);
+        if (scriptInstall) scriptInstall.classList.toggle('hidden', !hasDir);
         if (scriptDownload) {
           scriptDownload.href = latestFirmwareInfo.scriptUrl;
           scriptDownload.classList.toggle('hidden', fsAvailable);
