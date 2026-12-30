@@ -124,7 +124,7 @@ function hexStr(bytes) {
 }
 
 const FW_REPO = "kblivesolutions/param8-firmware";
-const FW_BRANCH = "main";
+const FW_BRANCH = "dev";
 
 const ICON_TURN = `<span style="display:inline-block;transform:rotate(180deg);vertical-align:middle;margin-right:4px;font-size:15px;opacity:0.7;line-height:1">↻</span>`;
 const ICON_PUSH = `<svg width="10" height="10" viewBox="0 0 13 13" fill="none" style="vertical-align:middle;margin-right:4px;opacity:0.7"><path d="M6.5 1.5v7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M3.5 8.5l3 3 3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 12h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
@@ -697,9 +697,9 @@ function onMessage(d) {
     return;
   }
 
-  if (status === 0x29) {
+  if (status === 0x2F) {
     const select = document.getElementById("leds-select");
-    if (select) select.value = String(d[3] & 0x01);
+    if (select) select.value = String(d[3] & 0x03);
     return;
   }
 
@@ -1523,7 +1523,7 @@ function initControllerUI() {
   });
 
   document.getElementById("leds-select").addEventListener("change", (e) => {
-    serialSend([0xf0, 0x6f, 0x29, parseInt(e.target.value), 0xf7]);
+    serialSend([0xf0, 0x6f, 0x2f, parseInt(e.target.value), 0xf7]);
   });
 
   document.getElementById("devlock-select").addEventListener("change", (e) => {
